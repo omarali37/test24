@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Marko Health – حساب السعرات</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Tajawal', sans-serif;
+      background: linear-gradient(135deg, #f4f7f8, #dff1e1);
+      color: #1f1f1f;
+    }
+
+    header {
+      text-align: center;
+      padding: 2rem 1rem;
+      background-color: #ffffffcc;
+      backdrop-filter: blur(5px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    main {
+      max-width: 600px;
+      width: 90%;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+
+    .card, .result-card {
+      background: white;
+      padding: 2rem;
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+      margin-top: 1rem;
+    }
+
+    .result-card {
+      background: #e7fce9;
+    }
+
+    label {
+      display: block;
+      margin-top: 1rem;
+      font-weight: 700;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 0.8rem;
+      margin-top: 0.5rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+    }
+
+    button {
+      background-color: #2a9d8f;
+      color: white;
+      padding: 1rem;
+      margin-top: 1.5rem;
+      width: 100%;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    button:hover {
+      background-color: #21867a;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1rem;
+      margin-top: 3rem;
+      color: #444;
+      font-size: 0.9rem;
+    }
+
+    canvas {
+      margin-top: 1rem;
+      max-width: 100%;
+      height: 300px;
+    }
+
+    h2 i, label i {
+      margin-left: 0.4rem;
+      color: #2a9d8f;
+    }
+
+    @media (max-width: 600px) {
+      .card, .result-card {
+        padding: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1><i class="fas fa-leaf"></i> Marko Health</h1>
+  <p>نظامك المثالي... يبدأ من هنا</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2><i class="fas fa-calculator"></i> احسب احتياجك من السعرات</h2>
+    <form id="form">
+      <label><i class="fas fa-venus-mars"></i> الجنس</label>
+      <select id="gender" required aria-label="الجنس">
+        <option value="">اختر</option>
+        <option value="male">ذكر</option>
+        <option value="female">أنثى</option>
+      </select>
+
+      <label><i class="fas fa-weight"></i> الوزن (كجم)</label>
+      <input type="number" id="weight" required min="1" aria-label="الوزن" />
+
+      <label><i class="fas fa-ruler-vertical"></i> الطول (سم)</label>
+      <input type="number" id="height" required min="1" aria-label="الطول" />
+
+      <label><i class="fas fa-birthday-cake"></i> العمر</label>
+      <input type="number" id="age" required min="1" aria-label="العمر" />
+
+      <label><i class="fas fa-running"></i> النشاط</label>
+      <select id="activity" aria-label="مستوى النشاط">
+        <option value="1.2">خامل</option>
+        <option value="1.375">نشاط خفيف</option>
+        <option value="1.55">متوسط</option>
+        <option value="1.725">عالي</option>
+      </select>
+
+      <label><i class="fas fa-bullseye"></i> الهدف</label>
+      <select id="goal" aria-label="الهدف">
+        <option value="0">الحفاظ</option>
+        <option value="-500">خسارة وزن</option>
+        <option value="500">زيادة عضلية</option>
+      </select>
+
+      <button type="submit"><i class="fas fa-bolt"></i> احسب الآن</button>
+    </form>
+  </section>
+
+  <section id="result" class="result-card"></section>
+  <canvas id="pieChart"></canvas>
+</main>
+
+<footer>
+  <p>&copy; 2025 Marko Health | تصميم فاخر لصحة أفضل 💪</p>
+</footer>
+
+<script>
+  document.getElementById("form").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const gender = document.getElementById("gender").value;
+    const weight = parseFloat(document.getElementById("weight").value);
+    const height = parseFloat(document.getElementById("height").value);
+    const age = parseFloat(document.getElementById("age").value);
+    const activity = parseFloat(document.getElementById("activity").value);
+    const goal = parseFloat(document.getElementById("goal").value);
+
+    // ✅ التحقق من القيم
+    if (!weight || weight <= 0 || !height || height <= 0 || !age || age <= 0) {
+      alert("من فضلك أدخل قيم صحيحة للوزن والطول والعمر");
+      return;
+    }
+
+    let bmr = gender === "male"
+      ? (10 * weight) + (6.25 * height) - (5 * age) + 5
+      : (10 * weight) + (6.25 * height) - (5 * age) - 161;
+
+    const calories = (bmr * activity) + goal;
+    const protein = weight * 2.2;
+    const fat = weight * 0.8;
+    const carbs = (calories - ((protein * 4) + (fat * 9))) / 4;
+
+    document.getElementById("result").innerHTML = `
+      <h3><i class="fas fa-chart-pie"></i> نتائجك:</h3>
+      <p><strong>السعرات:</strong> ${calories.toFixed(0)} ك.س</p>
+      <p><strong>بروتين:</strong> ${protein.toFixed(1)} جم</p>
+      <p><strong>دهون:</strong> ${fat.toFixed(1)} جم</p>
+      <p><strong>كربوهيدرات:</strong> ${carbs.toFixed(1)} جم</p>
+    `;
+
+    const ctx = document.getElementById("pieChart").getContext("2d");
+    if (window.pieChart) window.pieChart.destroy();
+    window.pieChart = new Chart(ctx, {
+      type: "pie",
+      data: {
+        labels: ["بروتين", "دهون", "كربوهيدرات"],
+        datasets: [{
+          data: [protein * 4, fat * 9, carbs * 4],
+          backgroundColor: ["#2a9d8f", "#e76f51", "#f4a261"]
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } }
+      }
+    });
+
+    // ✅ تشغيل صوت لو BMI ≥ 25 مرة واحدة
+    const heightM = height / 100;
+    const bmi = weight / (heightM * heightM);
+
+    if (bmi >= 25 && !window.audioPlayed) {
+      const audio = new Audio("https://www.soundjay.com/button/sounds/beep-07.mp3");
+      audio.play();
+      window.audioPlayed = true;
+    }
+  });
+</script>
+
+</body>
+</html>
